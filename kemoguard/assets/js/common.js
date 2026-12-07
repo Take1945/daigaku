@@ -27,11 +27,15 @@
     return data;
   }
 
-  const parseDate = (s) => new Date(String(s).replace(' ', 'T'));
+  const JST_OFFSET_MS = 9 * 3600 * 1000;
+  const parseDate = (s) => {
+    const str = String(s).replace(' ', 'T');
+    return new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(str) ? str : `${str}+09:00`);
+  };
   function fmtDate(s) {
-    const d = parseDate(s);
+    const d = new Date(parseDate(s).getTime() + JST_OFFSET_MS);
     const p = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}(${WEEK[d.getDay()]}) ${p(d.getHours())}:${p(d.getMinutes())}`;
+    return `${d.getUTCFullYear()}/${p(d.getUTCMonth() + 1)}/${p(d.getUTCDate())}(${WEEK[d.getUTCDay()]}) ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
   }
   function fmtRelative(s) {
     const diff = (Date.now() - parseDate(s).getTime()) / 1000;
