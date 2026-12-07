@@ -49,6 +49,17 @@ class AddEditViewModelTest {
     }
 
     @Test
+    fun save_withPastedDecimalPrice_showsError_andDoesNotSave() = runTest {
+        val repo = FakeSubscriptionRepository()
+        val vm = viewModel(repo)
+        vm.onNameChange("Netflix")
+        vm.onPriceChange("¥1,480.00")
+        vm.save()
+        assertEquals(SubscriptionValidator.PRICE_INVALID, vm.uiState.value.priceError)
+        assertTrue(repo.current.isEmpty())
+    }
+
+    @Test
     fun save_newSubscription_inserts() = runTest {
         val repo = FakeSubscriptionRepository()
         val vm = viewModel(repo)

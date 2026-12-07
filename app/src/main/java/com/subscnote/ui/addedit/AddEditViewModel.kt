@@ -89,8 +89,8 @@ class AddEditViewModel(
     fun onNameChange(value: String) = _uiState.update { it.copy(name = value, nameError = null) }
 
     fun onPriceChange(value: String) {
-        val digits = value.filter { it.isDigit() }.take(MAX_PRICE_DIGITS)
-        _uiState.update { it.copy(priceText = digits, priceError = null) }
+        val cleaned = value.filterNot { it in IGNORED_PRICE_CHARS || it.isWhitespace() }
+        _uiState.update { it.copy(priceText = cleaned, priceError = null) }
     }
 
     fun onBillingCycleChange(value: BillingCycle) = _uiState.update { it.copy(billingCycle = value) }
@@ -142,6 +142,6 @@ class AddEditViewModel(
     }
 
     private companion object {
-        const val MAX_PRICE_DIGITS = 9
+        const val IGNORED_PRICE_CHARS = ",，¥￥"
     }
 }
