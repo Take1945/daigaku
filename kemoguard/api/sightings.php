@@ -87,6 +87,9 @@ if ($method === 'POST') {
     }
     $sightedAtRaw = trim((string) ($in['sighted_at'] ?? ''));
     $sightedAt = $sightedAtRaw === '' ? new DateTimeImmutable() : date_create_immutable($sightedAtRaw);
+    if ($sightedAt !== false) {
+        $sightedAt = $sightedAt->setTimezone(new DateTimeZone(date_default_timezone_get()));
+    }
     if ($sightedAt === false) {
         $errors['sighted_at'] = '目撃日時の形式が正しくありません。';
     } elseif ($sightedAt > new DateTimeImmutable('+10 minutes')) {

@@ -282,7 +282,7 @@
     const btn = document.getElementById('postSubmitBtn');
     const fd = new FormData(form);
     const body = Object.fromEntries(fd.entries());
-    if (body.sighted_at) body.sighted_at = body.sighted_at.replace('T', ' ') + ':00';
+    if (body.sighted_at) body.sighted_at = new Date(body.sighted_at).toISOString();
     btn.disabled = true;
     btn.textContent = '送信中…';
     try {
