@@ -1,5 +1,9 @@
 package com.subscnote.ui.addedit
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,14 +54,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.subscnote.domain.logic.DateUtils
 import com.subscnote.domain.model.BillingCycle
 import com.subscnote.domain.model.Category
 import com.subscnote.domain.model.NotifyTiming
+import com.subscnote.notification.NotificationHelper
+import com.subscnote.ui.settings.openNotificationSettings
 import com.subscnote.ui.AppViewModelProvider
 import com.subscnote.ui.components.CategoryIcon
 import java.time.Instant
@@ -285,6 +294,36 @@ private fun CategoryDropdown(selected: Category, onSelect: (Category) -> Unit) {
 }
 
 @Composable
+private fun NotificationPermissionNotice() {
+    val context = LocalContext.current
+    var hasPermission by remember { mutableStateOf(NotificationHelper.hasPermission(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        hasPermission = NotificationHelper.hasPermission(context)
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasPermission = NotificationHelper.hasPermission(context)
+        if (!granted) openNotificationSettings(context)
+    }
+    if (hasPermission) return
+    Text(
+        "通知が許可されていないため、リマインダーは届きません。",
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodySmall,
+    )
+    TextButton(
+        onClick = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                openNotificationSettings(context)
+            }
+        },
+    ) { Text("通知を許可する") }
+}
+
+@Composable
 private fun ReminderSettings(
     enabled: Boolean,
     daysBefore: Int,
@@ -306,6 +345,7 @@ private fun ReminderSettings(
                     )
                 }
             }
+            NotificationPermissionNotice()
         }
     }
 }
