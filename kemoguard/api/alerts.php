@@ -18,7 +18,7 @@ function alert_payload(PDO $pdo): array
          FROM alerts a
          JOIN sightings s ON s.id = a.sighting_id
          LEFT JOIN zones z ON z.id = a.zone_id
-         ORDER BY a.created_at DESC, a.id DESC
+         ORDER BY a.is_read ASC, a.created_at DESC, a.id DESC
          LIMIT 30'
     )->fetchAll();
     $alerts = array_map(static fn (array $r): array => [
