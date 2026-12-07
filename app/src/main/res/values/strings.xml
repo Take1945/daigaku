@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">SubscNote</string>
+    <string name="notification_channel_name">更新リマインダー</string>
+    <string name="notification_channel_description">サブスクの更新日が近づいたときにお知らせします</string>
+    <string name="test_notification_title">SubscNote テスト通知</string>
+    <string name="test_notification_text">通知は正しく届いています。</string>
+</resources>
