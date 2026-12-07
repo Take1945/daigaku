@@ -60,6 +60,17 @@ class AddEditViewModelTest {
     }
 
     @Test
+    fun save_tappedTwice_insertsOnce() = runTest {
+        val repo = FakeSubscriptionRepository()
+        val vm = viewModel(repo)
+        vm.onNameChange("Netflix")
+        vm.onPriceChange("1490")
+        vm.save()
+        vm.save()
+        assertEquals(1, repo.current.size)
+    }
+
+    @Test
     fun save_newSubscription_inserts() = runTest {
         val repo = FakeSubscriptionRepository()
         val vm = viewModel(repo)

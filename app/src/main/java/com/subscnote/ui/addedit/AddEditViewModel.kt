@@ -32,6 +32,7 @@ data class AddEditUiState(
     val nameError: String? = null,
     val priceError: String? = null,
     val showDeleteDialog: Boolean = false,
+    val isSaving: Boolean = false,
     val isFinished: Boolean = false,
 )
 
@@ -107,6 +108,7 @@ class AddEditViewModel(
 
     fun save() {
         val state = _uiState.value
+        if (state.isSaving || state.isFinished) return
         val result = SubscriptionValidator.validate(state.name, state.priceText)
         if (!result.isValid) {
             _uiState.update { it.copy(nameError = result.nameError, priceError = result.priceError) }
@@ -123,6 +125,7 @@ class AddEditViewModel(
             memo = state.memo.trim(),
             createdAt = original?.createdAt ?: nowMillis(),
         )
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             if (original != null) repository.update(subscription) else repository.insert(subscription)
             _uiState.update { it.copy(isFinished = true) }
@@ -135,6 +138,8 @@ class AddEditViewModel(
 
     fun confirmDelete() {
         val target = original ?: return
+        if (_uiState.value.isSaving || _uiState.value.isFinished) return
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             repository.delete(target.id)
             _uiState.update { it.copy(showDeleteDialog = false, isFinished = true) }

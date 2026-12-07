@@ -165,12 +165,17 @@ fun AddEditScreen(
                     .heightIn(min = 96.dp),
             )
 
-            Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = viewModel::save,
+                enabled = !state.isSaving,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text("保存する")
             }
             if (state.isEditMode) {
                 OutlinedButton(
                     onClick = viewModel::requestDelete,
+                    enabled = !state.isSaving,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("削除する") }
