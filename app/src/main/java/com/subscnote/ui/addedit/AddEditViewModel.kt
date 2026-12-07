@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.subscnote.data.repository.SubscriptionRepository
+import com.subscnote.domain.logic.BillingDateRoller
 import com.subscnote.domain.logic.DateUtils
 import com.subscnote.domain.logic.ReminderLogic
 import com.subscnote.domain.logic.SubscriptionValidator
@@ -146,7 +147,10 @@ class AddEditViewModel(
             prev.billingCycle != saved.billingCycle ||
             prev.notifyDaysBefore != saved.notifyDaysBefore
         val today = todayProvider()
-        if (reminderChanged && ReminderLogic.shouldNotify(saved, today)) notifyReminder(saved, today)
+        val upcoming = saved.copy(
+            nextBillingDate = BillingDateRoller.rollForward(saved.nextBillingDate, saved.billingCycle, today)
+        )
+        if (reminderChanged && ReminderLogic.shouldNotify(upcoming, today)) notifyReminder(upcoming, today)
     }
 
     fun requestDelete() = _uiState.update { it.copy(showDeleteDialog = true) }

@@ -45,6 +45,19 @@ class AddEditViewModelTest {
     }
 
     @Test
+    fun save_withPastDate_notifiesForUpcomingRenewalDueToday() = runTest {
+        val repo = FakeSubscriptionRepository()
+        val vm = viewModel(repo)
+        vm.onNameChange("Netflix")
+        vm.onPriceChange("1490")
+        vm.onBillingCycleChange(BillingCycle.WEEKLY)
+        vm.onNextBillingDateChange(today.minusDays(18))
+        vm.onNotifyDaysBeforeChange(3)
+        vm.save()
+        assertEquals(listOf(repo.current.single().id), notified)
+    }
+
+    @Test
     fun save_notDueToday_doesNotNotify() = runTest {
         val repo = FakeSubscriptionRepository()
         val vm = viewModel(repo)
