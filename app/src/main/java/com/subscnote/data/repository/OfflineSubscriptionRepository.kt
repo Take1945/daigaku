@@ -1,9 +1,11 @@
 package com.subscnote.data.repository
 
 import com.subscnote.data.local.SubscriptionDao
+import com.subscnote.domain.logic.DateUtils
 import com.subscnote.domain.model.Subscription
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 import java.time.ZoneId
 
 class OfflineSubscriptionRepository(
@@ -23,8 +25,10 @@ class OfflineSubscriptionRepository(
 
     override suspend fun update(subscription: Subscription) = dao.update(subscription.toEntity(zoneProvider()))
 
-    override suspend fun updateAll(subscriptions: List<Subscription>) =
-        dao.updateAll(subscriptions.map { it.toEntity(zoneProvider()) })
+    override suspend fun updateNextBillingDate(id: Long, expected: LocalDate, newDate: LocalDate) {
+        val zone = zoneProvider()
+        dao.updateNextBillingDate(id, DateUtils.toEpochMillis(expected, zone), DateUtils.toEpochMillis(newDate, zone))
+    }
 
     override suspend fun delete(id: Long) = dao.deleteById(id)
 }

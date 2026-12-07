@@ -4,6 +4,7 @@ import com.subscnote.data.repository.SubscriptionRepository
 import com.subscnote.domain.model.Subscription
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.LocalDate
 
 class FakeSubscriptionRepository(initial: List<Subscription> = emptyList()) : SubscriptionRepository {
     private val data = MutableStateFlow(initial)
@@ -22,9 +23,10 @@ class FakeSubscriptionRepository(initial: List<Subscription> = emptyList()) : Su
     override suspend fun update(subscription: Subscription) {
         data.value = data.value.map { if (it.id == subscription.id) subscription else it }
     }
-    override suspend fun updateAll(subscriptions: List<Subscription>) {
-        val byId = subscriptions.associateBy { it.id }
-        data.value = data.value.map { byId[it.id] ?: it }
+    override suspend fun updateNextBillingDate(id: Long, expected: LocalDate, newDate: LocalDate) {
+        data.value = data.value.map {
+            if (it.id == id && it.nextBillingDate == expected) it.copy(nextBillingDate = newDate) else it
+        }
     }
     override suspend fun delete(id: Long) {
         data.value = data.value.filterNot { it.id == id }
