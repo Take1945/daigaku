@@ -23,12 +23,37 @@ class AddEditViewModelTest {
 
     private val today = LocalDate.of(2026, 12, 7)
 
+    private val notified = mutableListOf<Long>()
+
     private fun viewModel(repo: FakeSubscriptionRepository, id: Long? = null) = AddEditViewModel(
         SavedStateHandle(if (id != null) mapOf(Destinations.ARG_SUBSCRIPTION_ID to id) else emptyMap()),
         repo,
         todayProvider = { today },
         nowMillis = { 123L },
+        notifyReminder = { sub, _ -> notified += sub.id },
     )
+
+    @Test
+    fun save_dueToday_notifiesImmediately() = runTest {
+        val repo = FakeSubscriptionRepository()
+        val vm = viewModel(repo)
+        vm.onNameChange("Netflix")
+        vm.onPriceChange("1490")
+        vm.onNotifyDaysBeforeChange(0)
+        vm.save()
+        assertEquals(listOf(repo.current.single().id), notified)
+    }
+
+    @Test
+    fun save_notDueToday_doesNotNotify() = runTest {
+        val repo = FakeSubscriptionRepository()
+        val vm = viewModel(repo)
+        vm.onNameChange("Netflix")
+        vm.onPriceChange("1490")
+        vm.onNotifyDaysBeforeChange(3)
+        vm.save()
+        assertTrue(notified.isEmpty())
+    }
 
     @Test
     fun newMode_defaults() {

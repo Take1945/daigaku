@@ -13,6 +13,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.subscnote.MainActivity
 import com.subscnote.R
+import com.subscnote.domain.logic.ReminderLogic
+import com.subscnote.domain.model.Subscription
+import java.time.LocalDate
 
 object NotificationHelper {
     const val CHANNEL_ID = "subscription_reminder"
@@ -61,6 +64,13 @@ object NotificationHelper {
             false
         }
     }
+
+    fun notifyReminder(context: Context, subscription: Subscription, today: LocalDate): Boolean = notify(
+        context,
+        notificationId = (subscription.id % Int.MAX_VALUE).toInt() + 1,
+        title = ReminderLogic.NOTIFICATION_TITLE,
+        text = ReminderLogic.message(subscription, today),
+    )
 
     fun sendTestNotification(context: Context): Boolean = notify(
         context,

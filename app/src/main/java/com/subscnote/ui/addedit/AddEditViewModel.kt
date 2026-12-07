@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.subscnote.data.repository.SubscriptionRepository
 import com.subscnote.domain.logic.DateUtils
+import com.subscnote.domain.logic.ReminderLogic
 import com.subscnote.domain.logic.SubscriptionValidator
 import com.subscnote.domain.model.BillingCycle
 import com.subscnote.domain.model.Category
@@ -41,6 +42,7 @@ class AddEditViewModel(
     private val repository: SubscriptionRepository,
     private val todayProvider: () -> LocalDate = { DateUtils.today() },
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
+    private val notifyReminder: (Subscription, LocalDate) -> Unit = { _, _ -> },
 ) : ViewModel() {
 
     private val subscriptionId: Long =
@@ -127,9 +129,24 @@ class AddEditViewModel(
         )
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            if (original != null) repository.update(subscription) else repository.insert(subscription)
+            val saved = original?.let {
+                repository.update(subscription)
+                subscription
+            } ?: subscription.copy(id = repository.insert(subscription))
+            notifyIfDueToday(saved)
             _uiState.update { it.copy(isFinished = true) }
         }
+    }
+
+    /** その日の定期チェック後に保存された場合でも、今日が通知日なら取りこぼさないよう即時通知する。 */
+    private fun notifyIfDueToday(saved: Subscription) {
+        val prev = original
+        val reminderChanged = prev == null ||
+            prev.nextBillingDate != saved.nextBillingDate ||
+            prev.billingCycle != saved.billingCycle ||
+            prev.notifyDaysBefore != saved.notifyDaysBefore
+        val today = todayProvider()
+        if (reminderChanged && ReminderLogic.shouldNotify(saved, today)) notifyReminder(saved, today)
     }
 
     fun requestDelete() = _uiState.update { it.copy(showDeleteDialog = true) }

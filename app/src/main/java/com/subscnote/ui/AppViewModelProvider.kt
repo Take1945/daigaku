@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.subscnote.SubscNoteApplication
+import com.subscnote.notification.NotificationHelper
 import com.subscnote.ui.addedit.AddEditViewModel
 import com.subscnote.ui.home.HomeViewModel
 
@@ -16,9 +17,11 @@ object AppViewModelProvider {
             HomeViewModel(subscNoteApplication().container.subscriptionRepository)
         }
         initializer {
+            val app = subscNoteApplication()
             AddEditViewModel(
                 createSavedStateHandle(),
-                subscNoteApplication().container.subscriptionRepository
+                app.container.subscriptionRepository,
+                notifyReminder = { sub, today -> NotificationHelper.notifyReminder(app, sub, today) },
             )
         }
     }
