@@ -1,5 +1,6 @@
 package com.subscnote.domain.logic
 
+import com.subscnote.domain.model.BillingCycle
 import com.subscnote.testutil.subscription
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +21,14 @@ class ReminderLogicTest {
     fun doesNotNotify_whenDaysDiffer_orOff() {
         assertFalse(ReminderLogic.shouldNotify(subscription(nextBillingDate = today.plusDays(2), notifyDaysBefore = 3), today))
         assertFalse(ReminderLogic.shouldNotify(subscription(nextBillingDate = today, notifyDaysBefore = -1), today))
+    }
+
+    @Test
+    fun weeklySevenDaysBefore_notifiesOnBillingDay_forFollowingRenewal() {
+        val sub = subscription(cycle = BillingCycle.WEEKLY, nextBillingDate = today, notifyDaysBefore = 7)
+        assertTrue(ReminderLogic.shouldNotify(sub, today))
+        assertEquals(today.plusDays(7), ReminderLogic.targetBillingDate(sub, today))
+        assertEquals("『Netflix』（¥1,490）の更新日があと7日です。", ReminderLogic.message(sub.copy(name = "Netflix", price = 1490), today))
     }
 
     @Test

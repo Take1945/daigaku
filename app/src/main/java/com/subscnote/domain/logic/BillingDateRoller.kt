@@ -20,6 +20,9 @@ object BillingDateRoller {
         return candidate
     }
 
+    /** [date] の次の周期の更新日 */
+    fun nextOccurrence(date: LocalDate, cycle: BillingCycle): LocalDate = advance(date, cycle, 1)
+
     private fun advance(date: LocalDate, cycle: BillingCycle, periods: Long): LocalDate = when (cycle) {
         BillingCycle.MONTHLY -> date.plusMonths(periods)
         BillingCycle.YEARLY -> date.plusYears(periods)
