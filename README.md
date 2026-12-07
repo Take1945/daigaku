@@ -1,3 +1,12 @@
+# daigaku
+
+| ディレクトリ | 内容 |
+| --- | --- |
+| （ルート） | SubscNote — サブスク管理 Android アプリ |
+| [`kemoguard/`](kemoguard/README.md) | KemoGuard — 害獣（クマ・イノシシ等）出没情報共有 Web サービス（PHP 8.2 + MySQL 8.0） |
+
+---
+
 # SubscNote
 
 サブスクリプション（定期課金）を管理する Android アプリ（フェーズ1：MVP版）。

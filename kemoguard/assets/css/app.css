@@ -1,0 +1,39 @@
+body, button, input, select, textarea, .leaflet-container { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; }
+.kg-label { display: block; font-size: .8rem; font-weight: 700; color: #334155; margin-bottom: .35rem; }
+.kg-input { width: 100%; border: 1px solid #cbd5e1; border-radius: .5rem; padding: .5rem .75rem; font-size: .9rem; background: #fff; }
+.kg-input:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, .2); }
+.kg-choice { cursor: pointer; display: block; }
+.kg-choice-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: .5rem .25rem; border: 2px solid #e2e8f0; border-radius: .75rem; background: #fff; transition: all .15s; text-align: center; }
+.kg-choice:hover .kg-choice-body { border-color: var(--c); }
+.kg-choice input:checked + .kg-choice-body { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, white); color: #0f172a; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 30%, transparent); }
+.kg-chip { border: 1px solid #cbd5e1; border-radius: 9999px; padding: .15rem .6rem; background: #fff; }
+.kg-chip:hover { background: #ecfdf5; border-color: #059669; }
+
+.kg-badge { display: inline-flex; align-items: center; gap: .2rem; font-size: .7rem; font-weight: 700; padding: .1rem .5rem; border-radius: 9999px; white-space: nowrap; }
+.kg-risk-HIGH { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+.kg-risk-MEDIUM { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+.kg-risk-LOW { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+.kg-status-UNVERIFIED { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.kg-status-VERIFYING { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
+.kg-status-RESOLVED { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+
+.kg-marker { width: 34px; height: 34px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
+.kg-marker span { transform: rotate(45deg); font-size: 16px; line-height: 1; }
+.kg-marker.is-high { animation: kg-pulse 1.6s infinite; }
+.kg-marker.is-resolved { opacity: .6; }
+@keyframes kg-pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,.7); } 70% { box-shadow: 0 0 0 14px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+.kg-pick-marker { width: 22px; height: 22px; border-radius: 9999px; background: #10b981; border: 4px solid #fff; box-shadow: 0 0 0 3px #10b981, 0 2px 8px rgba(0,0,0,.4); }
+
+.leaflet-popup-content { margin: 12px 14px; min-width: 220px; font-family: inherit; }
+.kg-list-item.is-active { background: #ecfdf5; border-left-color: #059669; }
+
+.kg-banner { animation: kg-banner-in .4s ease-out; }
+@keyframes kg-banner-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.kg-toast { animation: kg-banner-in .3s ease-out; }
+
+.kg-switch { position: relative; width: 44px; height: 24px; border-radius: 9999px; background: #cbd5e1; transition: background .2s; }
+.kg-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9999px; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.kg-switch.is-on { background: #059669; }
+.kg-switch.is-on::after { transform: translateX(20px); }
+.kg-hide-zone-labels .kg-zone-label { display: none; }
+path.leaflet-interactive:focus { outline: none; }
