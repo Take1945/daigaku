@@ -28,3 +28,9 @@ app/src/main/java/com/subscnote/
 ├── notification/     NotificationHelper, ReminderWorker, ReminderScheduler
 └── ui/               home / addedit / settings / navigation / theme
 ```
+
+## ドキュメント
+- アプリ仕様書：`docs/app_specification.docx`
+- プレゼン資料：`docs/app_presentation.pptx`
+- 提出用ソースコード一式：`docs/source_code.zip`
+- 再生成方法：`docs/tools/README.md`
