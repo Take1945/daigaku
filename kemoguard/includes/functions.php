@@ -26,6 +26,28 @@ const ZONE_TYPES = [
     'RESIDENTIAL'  => ['label' => '住宅地', 'color' => '#9333ea'],
 ];
 
+const TRAP_TYPES = [
+    'BOX'       => ['label' => '箱わな'],
+    'SNARE'     => ['label' => 'くくりわな'],
+    'ENCLOSURE' => ['label' => '囲いわな'],
+];
+
+const TRAP_STATUSES = [
+    'ACTIVE'   => ['label' => '稼働中',   'color' => '#059669'],
+    'CAPTURED' => ['label' => '捕獲あり', 'color' => '#dc2626'],
+    'INACTIVE' => ['label' => '停止中',   'color' => '#64748b'],
+];
+
+const TRAP_RESULTS = [
+    'EMPTY'       => ['label' => '異常なし'],
+    'CAPTURED'    => ['label' => '捕獲あり'],
+    'TRIGGERED'   => ['label' => '空はじき'],
+    'MAINTENANCE' => ['label' => '整備・餌補充'],
+];
+
+/** 最終見回りからこの時間を超えたわなは「要見回り」とする */
+const TRAP_CHECK_INTERVAL_HOURS = 24;
+
 const ROLES = [
     'RESIDENT' => '地域住民',
     'FARMER'   => '農家',
@@ -234,6 +256,9 @@ function master_data(): array
         'zoneTypes' => ZONE_TYPES,
         'timeBands' => TIME_BANDS,
         'roles'     => ROLES,
+        'trapTypes'    => TRAP_TYPES,
+        'trapStatuses' => TRAP_STATUSES,
+        'trapResults'  => TRAP_RESULTS,
         'center'    => ['lat' => 35.600, 'lng' => 139.235],
         'presets'   => PRESET_LOCATIONS,
     ];

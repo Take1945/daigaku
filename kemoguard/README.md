@@ -6,7 +6,8 @@
 - PHP 8.2 / MySQL 8.0（utf8mb4）/ PDO プリペアドステートメント
 - HTML5 + Tailwind CSS (CDN) + Vanilla JavaScript (Fetch API)
 - Leaflet + OpenStreetMap（APIキー不要）/ Chart.js
-- 設計資料（ER図・フローチャート・シーケンス図・DDL）：[`docs/design.md`](docs/design.md)
+- 設計資料（ER図・フローチャート・シーケンス図・DDL）：[`docs/design.md`](docs/design.md)、PNG 図は [`docs/images/`](docs/images/)、DDL は [`docs/schema.sql`](docs/schema.sql)
+- 提出資料：レポート [`docs/report.docx`](docs/report.docx)（PDF版 [`docs/report.pdf`](docs/report.pdf)）、プレゼン [`docs/presentation.pptx`](docs/presentation.pptx)（PDF版 [`docs/presentation.pdf`](docs/presentation.pdf)）
 
 ## 起動手順
 
@@ -63,9 +64,10 @@ DB_USER=root DB_PASS=yourpass php -S localhost:8000
 | 画面 | 主な機能 |
 | --- | --- |
 | ダッシュボード・目撃マップ（`index.php`） | サマリーカード4枚（総件数／直近24時間／高危険度／未確認・対応中）、緊急アラートバナー、獣種別色分けピン（クマ=赤・イノシシ=オレンジ・シカ=黄・その他=グレー）、監視エリアの半透明円、地図クリック→その地点で投稿、獣種・危険度・ステータスの絞り込み、一覧クリックでピンへフォーカス |
-| 新規投稿モーダル（全画面共通ヘッダーの「目撃情報を投稿」） | 獣種／危険度（クマ選択で自動的に「高：警戒」）／地図クリックまたはプリセット地点で位置指定／日時（初期値＝現在時刻）／頭数 1〜10／メモ／画像URL（サンプル画像ボタンあり） |
+| 新規投稿モーダル（全画面共通ヘッダーの「目撃情報を投稿」） | 獣種／危険度（クマ選択で自動的に「高：警戒」）／地図クリックまたはプリセット地点で位置指定／日時（初期値＝現在時刻）／頭数 1〜10／メモ／写真アップロード（JPEG・PNG・WebP・GIF、5MB まで）または画像URL（サンプル画像ボタンあり） |
 | 目撃詳細（`sighting_detail.php?id=`） | 詳細情報・ミニ地図・周辺監視エリアとの距離、対応ステータス更新（未確認→確認中→対応済＋対応メモ）、対応履歴タイムライン |
 | 出没傾向分析・監視エリア（`analytics.php`） | 獣種別棒グラフ・円グラフ、時間帯別（早朝・日中・夕方・夜間）グラフ、7日間推移、監視エリアの追加・アラート ON/OFF・削除 |
+| わな監視・捕獲ログ（`traps.php`） | わな設置マップ・一覧（稼働中／捕獲あり／停止中、最終見回りから24時間超で「要見回り」）、見回り結果（異常なし／捕獲あり／空はじき／整備）の記録、捕獲時は状態を「捕獲あり」に自動更新、わなの新規設置・停止／再稼働 |
 | 通知ドロワー（ヘッダーのベル） | 未読件数バッジ、アラート一覧、クリックで既読＆詳細へ、すべて既読 |
 
 ### 自動アラート判定
@@ -89,6 +91,9 @@ DB_USER=root DB_PASS=yourpass php -S localhost:8000
 | GET / POST | `/api/zones.php` | 監視エリア一覧・追加・`toggle`・`delete` |
 | GET / POST | `/api/alerts.php` | 未読件数・一覧・`read`・`read_all` |
 | GET | `/api/stats.php` | サマリー・グラフ用統計 |
+| GET | `/api/traps.php`（`?id=1`） | わな一覧＋サマリー／1件＋見回りログ |
+| POST | `/api/traps.php` | わな設置、`action=log`（見回りログ）、`action=set_status` |
+| POST | `/api/upload.php` | 写真アップロード（multipart `photo`） |
 
 例：
 
@@ -103,13 +108,20 @@ curl -X POST http://localhost:8080/api/sightings.php \
 
 ```
 kemoguard/
-├── index.php / sighting_detail.php / analytics.php   画面
-├── api/            sightings.php, update_status.php, zones.php, alerts.php, stats.php
+├── index.php / sighting_detail.php / analytics.php / traps.php   画面
+├── api/            sightings.php, update_status.php, zones.php, alerts.php, stats.php, traps.php, upload.php
 ├── includes/       bootstrap.php（PDO接続）, functions.php（定数・ハバーサイン・アラート判定）, header.php, footer.php
-├── assets/         js/（common, dashboard, detail, analytics）, css/app.css, img/（サンプル画像）
+├── assets/         js/（common, dashboard, detail, analytics, traps）, css/app.css, img/（サンプル画像）
 ├── config/database.php
 ├── database/init.sql   CREATE TABLE + サンプルデータ INSERT
-├── docs/design.md      ER図・フローチャート・シーケンス図・DDL
+├── uploads/            投稿写真の保存先（.htaccess でスクリプト実行禁止）
+├── docs/
+│   ├── design.md       ER図・フローチャート・シーケンス図（Mermaid）・DDL
+│   ├── schema.sql      DB スキーマ定義（7テーブル）
+│   ├── images/         設計図 PNG・画面スクリーンショット
+│   ├── report.docx / report.pdf              提出用レポート
+│   ├── presentation.pptx / presentation.pdf  プレゼン資料
+│   └── tools/          図・レポート・スライドの生成スクリプト（Python）
 ├── docker/Dockerfile
 └── docker-compose.yml
 ```
@@ -120,6 +132,7 @@ kemoguard/
 - 監視エリア：津久井中央小学校 通学路エリア／根小屋地区 観光農園・畑エリア／相模湖駅前 住宅周辺エリア
 - 目撃情報 10 件（クマ3・イノシシ3・シカ3・その他1、未確認／確認中／対応済が混在、35分前〜4日前）
 - 対応履歴 9 件、アラート 6 件（うち未読 3 件）
+- わな 5 基（稼働中3・捕獲あり1・停止中1）、見回りログ 7 件
 
 ## おすすめデモ操作シナリオ（約2分）
 
@@ -134,6 +147,7 @@ kemoguard/
 | 1:05〜1:15 | 投稿直後 | 「アラート発信」トースト、未読バッジ 3→4、バナーが新しい通学路アラートに更新、新しいピンへ自動フォーカス |
 | 1:15〜1:40 | ポップアップの「詳細を見る」→ 詳細画面 | ミニ地図とエリア距離（エリア内）、ステータスを「確認中」にしてメモ「猟友会へ出動を要請・パトロール実施」で更新 → 「対応済」+「電気柵点検完了」で更新、タイムラインに履歴が積まれる |
 | 1:40〜2:00 | 「出没傾向分析・監視エリア」へ | 獣種別・時間帯別グラフ、監視エリアのアラート ON/OFF 切り替え、地図クリックで新しいエリアを追加 |
+| 2:00〜2:20 | 「わな監視・捕獲ログ」へ | 「捕獲あり」「要見回り」のわな、見回りログのタイムライン。「三ヶ木 道志川沿い 囲いわな」を選び「異常なし」で記録すると要見回りが解消される |
 
 ## トラブルシューティング
 

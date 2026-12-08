@@ -32,6 +32,7 @@ services:
       DB_USER: kemoguard
       DB_PASS: kemoguard
       TZ: Asia/Tokyo
+    command: ["bash", "-c", "mkdir -p uploads && chmod 777 uploads && exec apache2-foreground"]
     ports:
       - "8080:80"
     volumes:

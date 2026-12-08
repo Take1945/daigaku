@@ -1,7 +1,7 @@
 <?php
 /**
  * 共通ヘッダー
- * 呼び出し前に $pageTitle, $activeNav（'dashboard' | 'analytics' | ''）を設定する。
+ * 呼び出し前に $pageTitle, $activeNav（'dashboard' | 'analytics' | 'traps' | ''）を設定する。
  */
 declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
@@ -21,6 +21,7 @@ try {
 $navItems = [
     'dashboard' => ['href' => 'index.php',     'label' => 'ダッシュボード・目撃マップ'],
     'analytics' => ['href' => 'analytics.php', 'label' => '出没傾向分析・監視エリア'],
+    'traps'     => ['href' => 'traps.php',     'label' => 'わな監視・捕獲ログ'],
 ];
 ?>
 <!DOCTYPE html>

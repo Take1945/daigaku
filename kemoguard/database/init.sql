@@ -1,7 +1,7 @@
 -- =====================================================================
 -- KemoGuard（ケモガード）データベース初期化スクリプト
 -- MySQL 8.0 / utf8mb4
---   * テーブル作成（5テーブル）と初期サンプルデータ投入を一括で行います。
+--   * テーブル作成（7テーブル）と初期サンプルデータ投入を一括で行います。
 --   * 目撃日時は NOW() からの相対値で投入されるため、いつ読み込んでも
 --     「直近1時間以内〜過去数日」のデータになります。
 -- 使い方（XAMPP 等）: mysql -u root -p < database/init.sql
@@ -16,6 +16,8 @@ CREATE DATABASE IF NOT EXISTS kemoguard
 USE kemoguard;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS trap_logs;
+DROP TABLE IF EXISTS traps;
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS sighting_updates;
 DROP TABLE IF EXISTS sightings;
@@ -103,6 +105,45 @@ CREATE TABLE alerts (
     REFERENCES sightings(id) ON DELETE CASCADE,
   CONSTRAINT fk_alerts_zone FOREIGN KEY (zone_id)
     REFERENCES zones(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- traps：わな（箱わな・くくりわな・囲いわな）
+-- ---------------------------------------------------------------------
+CREATE TABLE traps (
+  id               INT AUTO_INCREMENT PRIMARY KEY,
+  name             VARCHAR(120) NOT NULL,
+  trap_type        ENUM('BOX','SNARE','ENCLOSURE') NOT NULL,
+  target_animal    ENUM('BEAR','BOAR','DEER','OTHER') NOT NULL,
+  status           ENUM('ACTIVE','CAPTURED','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+  latitude         DOUBLE NOT NULL,
+  longitude        DOUBLE NOT NULL,
+  location_label   VARCHAR(200) NOT NULL,
+  manager_user_id  INT NULL,
+  installed_at     DATETIME NOT NULL,
+  last_checked_at  DATETIME NULL,
+  INDEX idx_traps_status (status, last_checked_at),
+  CONSTRAINT fk_traps_manager FOREIGN KEY (manager_user_id)
+    REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- trap_logs：わなの見回り・捕獲ログ
+-- ---------------------------------------------------------------------
+CREATE TABLE trap_logs (
+  id               INT AUTO_INCREMENT PRIMARY KEY,
+  trap_id          INT NOT NULL,
+  user_id          INT NULL,
+  result           ENUM('EMPTY','CAPTURED','TRIGGERED','MAINTENANCE') NOT NULL,
+  captured_animal  ENUM('BEAR','BOAR','DEER','OTHER') NULL,
+  captured_count   INT NOT NULL DEFAULT 0,
+  note             TEXT,
+  checked_at       DATETIME NOT NULL,
+  INDEX idx_trap_logs_trap (trap_id, checked_at),
+  CONSTRAINT fk_trap_logs_trap FOREIGN KEY (trap_id)
+    REFERENCES traps(id) ON DELETE CASCADE,
+  CONSTRAINT fk_trap_logs_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================================
@@ -201,6 +242,23 @@ INSERT INTO alerts (sighting_id, zone_id, message, is_read, created_at) VALUES
   (7, NULL, '【高危険度】鳥屋 宮ヶ瀬方面 林道入口でクマ2頭の目撃情報', 1, TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '06:40:00')),
   (9, 2,    '【農地】根小屋地区 観光農園・畑エリア内（中心から約320m）でイノシシ2頭の目撃情報', 1, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '06:00:00'));
 
+INSERT INTO traps (id, name, trap_type, target_animal, status, latitude, longitude, location_label, manager_user_id, installed_at, last_checked_at) VALUES
+  (1, '根小屋 観光農園 箱わな A', 'BOX',       'BOAR', 'ACTIVE',   35.5788, 139.2482, '根小屋 観光農園 北側の竹林際',       3, NOW() - INTERVAL 20 DAY, NOW() - INTERVAL 3 HOUR),
+  (2, '根小屋 サツマイモ畑 くくりわな', 'SNARE', 'BOAR', 'CAPTURED', 35.5772, 139.2510, '根小屋 サツマイモ畑 電気柵外側の獣道', 2, NOW() - INTERVAL 12 DAY, NOW() - INTERVAL 50 MINUTE),
+  (3, '三ヶ木 道志川沿い 囲いわな', 'ENCLOSURE', 'DEER', 'ACTIVE', 35.6028, 139.2160, '三ヶ木 道志川沿いの休耕地',         3, NOW() - INTERVAL 30 DAY, NOW() - INTERVAL 40 HOUR),
+  (4, '津久井湖城山公園 クマ用箱わな', 'BOX',   'BEAR', 'ACTIVE',   35.5925, 139.2585, '津久井湖城山公園 北側登山道入口',     3, NOW() - INTERVAL 5 HOUR, NULL),
+  (5, '相模湖駅北 箱わな', 'BOX',               'BOAR', 'INACTIVE', 35.6160, 139.1930, '相模湖駅北 与瀬神社裏',               3, NOW() - INTERVAL 15 DAY, NOW() - INTERVAL 1 DAY);
+
+INSERT INTO trap_logs (trap_id, user_id, result, captured_animal, captured_count, note, checked_at) VALUES
+  (1, 2, 'EMPTY',       NULL,   0, '異常なし。餌（米ぬか）の減りあり、足跡多数。',           NOW() - INTERVAL 27 HOUR),
+  (1, 3, 'MAINTENANCE', NULL,   0, '扉のバネを調整し、餌を補充。',                         NOW() - INTERVAL 3 HOUR),
+  (2, 2, 'EMPTY',       NULL,   0, '異常なし。',                                           NOW() - INTERVAL 1 DAY),
+  (2, 2, 'CAPTURED',    'BOAR', 1, 'イノシシ（成獣オス・推定60kg）を捕獲。猟友会へ止め刺しを依頼。', NOW() - INTERVAL 50 MINUTE),
+  (3, 3, 'TRIGGERED',   NULL,   0, '空はじき。ゲートのセンサー位置を調整。',               NOW() - INTERVAL 40 HOUR),
+  (5, 3, 'CAPTURED',    'BOAR', 1, 'ゴミ集積所を荒らしていた個体を捕獲。止め刺し・処分完了。', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '07:30:00')),
+  (5, 3, 'MAINTENANCE', NULL,   0, '捕獲完了のため一時撤去（停止）。',                     NOW() - INTERVAL 1 DAY);
+
 ALTER TABLE users AUTO_INCREMENT = 4;
 ALTER TABLE zones AUTO_INCREMENT = 4;
 ALTER TABLE sightings AUTO_INCREMENT = 11;
+ALTER TABLE traps AUTO_INCREMENT = 6;

@@ -88,10 +88,13 @@ $pageScripts = $pageScripts ?? [];
         </label>
         <div>
           <label class="block">
-            <span class="kg-label">画像URL（任意）</span>
+            <span class="kg-label">写真・画像URL（任意）</span>
             <input type="text" name="image_url" class="kg-input" placeholder="https://example.com/photo.jpg">
           </label>
           <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+            <label class="kg-chip cursor-pointer bg-emerald-50 border-emerald-300 text-emerald-800 font-bold">📷 写真をアップロード
+              <input type="file" id="postPhotoFile" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden">
+            </label>
             <span class="text-slate-500">サンプル画像：</span>
             <button type="button" class="kg-chip" data-sample-image="assets/img/sample_bear.svg">🐻 クマ</button>
             <button type="button" class="kg-chip" data-sample-image="assets/img/sample_boar.svg">🐗 イノシシ</button>

@@ -100,7 +100,7 @@ if ($method === 'POST') {
         $errors['description'] = '目撃状況メモは2000文字以内で入力してください。';
     }
     $imageUrl = trim((string) ($in['image_url'] ?? ''));
-    if ($imageUrl !== '' && !preg_match('#^(https?://|assets/img/)[^\s<>"]+$#u', $imageUrl)) {
+    if ($imageUrl !== '' && !preg_match('#^(https?://|assets/img/|uploads/)[^\s<>"]+$#u', $imageUrl)) {
         $errors['image_url'] = '画像URLは http(s):// で始まるURLを入力してください。';
     }
     $userId = filter_var($in['user_id'] ?? null, FILTER_VALIDATE_INT);

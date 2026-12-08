@@ -37,3 +37,5 @@ body, button, input, select, textarea, .leaflet-container { font-family: "Noto S
 .kg-switch.is-on::after { transform: translateX(20px); }
 .kg-hide-zone-labels .kg-zone-label { display: none; }
 path.leaflet-interactive:focus { outline: none; }
+.kg-trap-marker { width: 28px; height: 28px; border-radius: 6px; border: 3px solid #fff; color: #fff; font-size: 14px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+.kg-trap-marker.needs-check { box-shadow: 0 0 0 3px #f59e0b, 0 2px 6px rgba(0,0,0,.45); }

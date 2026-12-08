@@ -11,7 +11,7 @@
 
   async function api(url, options = {}) {
     const opts = { headers: { Accept: 'application/json' }, ...options };
-    if (opts.body && typeof opts.body !== 'string') {
+    if (opts.body && typeof opts.body !== 'string' && !(opts.body instanceof FormData)) {
       opts.headers['Content-Type'] = 'application/json';
       opts.body = JSON.stringify(opts.body);
     }
@@ -280,6 +280,22 @@
     updateImagePreview();
   }));
   form.image_url.addEventListener('change', updateImagePreview);
+  document.getElementById('postPhotoFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('photo', file);
+    try {
+      const res = await api('api/upload.php', { method: 'POST', body: fd });
+      form.image_url.value = res.url;
+      updateImagePreview();
+      toast('写真をアップロードしました。');
+    } catch (err) {
+      toast(esc(err.message), 'error');
+    } finally {
+      e.target.value = '';
+    }
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

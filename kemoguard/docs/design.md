@@ -3,6 +3,17 @@
 クマ・イノシシ・シカ等の害獣出没情報を地域住民・農家・自治体で共有し、
 監視エリア（通学路・農地・住宅地）への接近を自動で警告する地域連携型 Web サービス。
 
+生成済みの高解像度 PNG 図（`docs/tools/generate_diagrams.py` で稼働中 DB のスキーマから自動生成）：
+
+| 図 | ファイル |
+| --- | --- |
+| システム構成図 | [`images/architecture.png`](images/architecture.png) |
+| ER 図（全7テーブル・全カラム・PK/FK） | [`images/er_diagram.png`](images/er_diagram.png) |
+| 業務・システムフロー | [`images/flowchart.png`](images/flowchart.png) |
+| シーケンス図 | [`images/sequence_diagram.png`](images/sequence_diagram.png) |
+| 画面遷移図 | [`images/screen_flow.png`](images/screen_flow.png) |
+| DDL | [`schema.sql`](schema.sql) |
+
 ## 1. システム構成
 
 | 層 | 技術 |
@@ -16,13 +27,14 @@
 ```mermaid
 flowchart LR
   subgraph Browser[ブラウザ]
-    UI[index.php / sighting_detail.php / analytics.php<br/>Tailwind + Leaflet + Chart.js]
+    UI[index.php / sighting_detail.php / analytics.php / traps.php<br/>Tailwind + Leaflet + Chart.js]
   end
   subgraph Web[PHP 8.2 + Apache]
     Pages[画面 PHP<br/>includes/header.php・footer.php]
-    API[api/sightings.php<br/>api/update_status.php<br/>api/zones.php<br/>api/alerts.php<br/>api/stats.php]
+    API[api/sightings.php<br/>api/update_status.php<br/>api/zones.php<br/>api/alerts.php<br/>api/stats.php<br/>api/traps.php<br/>api/upload.php]
     Logic[includes/functions.php<br/>ハバーサイン距離計算・アラート判定]
   end
+  Up[(uploads/<br/>投稿写真)]
   DB[(MySQL 8.0<br/>kemoguard)]
   OSM[(OpenStreetMap<br/>タイル)]
   UI -- HTML --> Pages
@@ -30,6 +42,7 @@ flowchart LR
   API --> Logic
   Pages --> DB
   API --> DB
+  API --> Up
   UI -- タイル取得 --> OSM
 ```
 
@@ -40,6 +53,7 @@ flowchart LR
 | 画面 | `index.php` | サマリーカード4枚・緊急アラートバナー・目撃マップ（獣種別色分けピン、監視エリア円）・絞り込み一覧 |
 | 画面 | `sighting_detail.php?id=` | 目撃詳細・ミニ地図・周辺エリア距離・対応ステータス更新フォーム・対応履歴タイムライン |
 | 画面 | `analytics.php` | 獣種別（棒・円）・時間帯別・7日推移グラフ、監視エリアの一覧／追加／ON・OFF／削除 |
+| 画面 | `traps.php` | わな設置マップ・一覧（稼働中／捕獲あり／停止中、24時間超の要見回り表示）・見回りログ記録・わな新規設置・停止／再稼働 |
 | 共通 | ヘッダー | 未読アラートバッジ付き通知ドロワー、ナビゲーション、新規投稿モーダル |
 | API | `GET /api/sightings.php` | 目撃一覧（`animal_type` / `risk_level` / `status` で絞り込み）、`?id=` で1件 |
 | API | `POST /api/sightings.php` | 目撃登録＋自動アラート判定（JSON / フォーム両対応） |
@@ -48,6 +62,9 @@ flowchart LR
 | API | `GET/POST /api/zones.php` | 監視エリア一覧（エリア内目撃件数付き）・追加・`toggle`・`delete` |
 | API | `GET/POST /api/alerts.php` | 未読件数＋アラート一覧、`read` / `read_all` |
 | API | `GET /api/stats.php` | サマリー・獣種別・危険度別・時間帯別・日別統計 |
+| API | `GET /api/traps.php` | わな一覧＋サマリー（稼働中・捕獲あり・要見回り・30日捕獲数）、`?id=` で1件＋見回りログ |
+| API | `POST /api/traps.php` | わな新規設置、`action=log`（見回りログ記録・捕獲時は状態を CAPTURED に）、`action=set_status`（ACTIVE / INACTIVE） |
+| API | `POST /api/upload.php` | 写真アップロード（multipart `photo`、JPEG/PNG/WebP/GIF・5MB 以下）→ `uploads/` の URL を返す |
 
 エラー時は `{"error": "...", "details": {...}}` を返し、HTTP ステータスは 400 / 404 / 405 / 422 / 500 を使い分ける。
 
@@ -60,6 +77,9 @@ erDiagram
   sightings ||--o{ sighting_updates : "履歴を持つ"
   sightings ||--o{ alerts : "発信する"
   zones ||--o{ alerts : "対象エリア"
+  users ||--o{ traps : "管理する"
+  traps ||--o{ trap_logs : "見回り記録"
+  users ||--o{ trap_logs : "記録する"
 
   users {
     INT id PK
@@ -108,6 +128,29 @@ erDiagram
     VARCHAR message
     TINYINT is_read
     DATETIME created_at
+  }
+  traps {
+    INT id PK
+    VARCHAR name
+    ENUM trap_type "BOX / SNARE / ENCLOSURE"
+    ENUM target_animal "BEAR / BOAR / DEER / OTHER"
+    ENUM status "ACTIVE / CAPTURED / INACTIVE"
+    DOUBLE latitude
+    DOUBLE longitude
+    VARCHAR location_label
+    INT manager_user_id FK "NULL可"
+    DATETIME installed_at
+    DATETIME last_checked_at "NULL可"
+  }
+  trap_logs {
+    INT id PK
+    INT trap_id FK
+    INT user_id FK "NULL可"
+    ENUM result "EMPTY / CAPTURED / TRIGGERED / MAINTENANCE"
+    ENUM captured_animal "NULL可"
+    INT captured_count
+    TEXT note
+    DATETIME checked_at
   }
 ```
 
@@ -215,7 +258,7 @@ a = \sin^2\frac{\Delta\varphi}{2} + \cos\varphi_1 \cos\varphi_2 \sin^2\frac{\Del
 
 ## 7. DB スキーマ（MySQL 8.0 DDL）
 
-`database/init.sql` に初期データと合わせて収録している。
+[`schema.sql`](schema.sql) に単体で、`database/init.sql` に初期データと合わせて収録している。
 
 ```sql
 CREATE TABLE users (
@@ -284,6 +327,39 @@ CREATE TABLE alerts (
   CONSTRAINT fk_alerts_zone FOREIGN KEY (zone_id)
     REFERENCES zones(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE traps (
+  id               INT AUTO_INCREMENT PRIMARY KEY,
+  name             VARCHAR(120) NOT NULL,
+  trap_type        ENUM('BOX','SNARE','ENCLOSURE') NOT NULL,
+  target_animal    ENUM('BEAR','BOAR','DEER','OTHER') NOT NULL,
+  status           ENUM('ACTIVE','CAPTURED','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+  latitude         DOUBLE NOT NULL,
+  longitude        DOUBLE NOT NULL,
+  location_label   VARCHAR(200) NOT NULL,
+  manager_user_id  INT NULL,
+  installed_at     DATETIME NOT NULL,
+  last_checked_at  DATETIME NULL,
+  INDEX idx_traps_status (status, last_checked_at),
+  CONSTRAINT fk_traps_manager FOREIGN KEY (manager_user_id)
+    REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE trap_logs (
+  id               INT AUTO_INCREMENT PRIMARY KEY,
+  trap_id          INT NOT NULL,
+  user_id          INT NULL,
+  result           ENUM('EMPTY','CAPTURED','TRIGGERED','MAINTENANCE') NOT NULL,
+  captured_animal  ENUM('BEAR','BOAR','DEER','OTHER') NULL,
+  captured_count   INT NOT NULL DEFAULT 0,
+  note             TEXT,
+  checked_at       DATETIME NOT NULL,
+  INDEX idx_trap_logs_trap (trap_id, checked_at),
+  CONSTRAINT fk_trap_logs_trap FOREIGN KEY (trap_id)
+    REFERENCES traps(id) ON DELETE CASCADE,
+  CONSTRAINT fk_trap_logs_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
 ## 8. 初期サンプルデータ概要（相模原市緑区 津久井・相模湖周辺）
@@ -295,6 +371,8 @@ CREATE TABLE alerts (
 | sightings | 10 | クマ3・イノシシ3・シカ3・その他1。未確認4／確認中3／対応済3。35分前〜4日前 |
 | sighting_updates | 9 | 確認中・対応済への遷移履歴 |
 | alerts | 6 | 未読3件（通学路のクマ、農園のイノシシ、城山公園のクマ）＋既読3件 |
+| traps | 5 | 箱わな3・くくりわな1・囲いわな1。稼働中3（うち要見回り1）／捕獲あり1／停止中1 |
+| trap_logs | 7 | 異常なし・整備・空はじき・捕獲（イノシシ）などの見回り記録 |
 
 日時は `NOW()` からの相対値で投入するため、いつ読み込んでも「直近1時間以内の目撃」が含まれる。
 
@@ -302,6 +380,7 @@ CREATE TABLE alerts (
 
 - SQL はすべて PDO プリペアドステートメント（`ATTR_EMULATE_PREPARES = false`）で実行。
 - 画面出力は `htmlspecialchars`（PHP）／`esc()`（JS）でエスケープし XSS を防止。
-- 列挙値（獣種・危険度・ステータス・エリア種別）はホワイトリストで検証。画像URLは `http(s)://` またはサンプル画像パスのみ許可。
+- 列挙値（獣種・危険度・ステータス・エリア種別）はホワイトリストで検証。画像URLは `http(s)://`・サンプル画像・`uploads/` のみ許可。
+- 写真アップロードはサイズ（5MB）・`finfo` による MIME・`getimagesize` による画像内容を検証し、ランダムなファイル名で保存。`uploads/.htaccess` で PHP 実行を無効化し画像以外の配信を拒否。
 - 登録・ステータス更新はトランザクションで原子的に実行（ステータス更新は `SELECT ... FOR UPDATE`）。
 - `.htaccess` で `config/`・`database/`・`includes/` などへの直接アクセスを拒否。
