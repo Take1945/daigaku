@@ -1363,6 +1363,7 @@ def build_zip(info: AppInfo, out: Path) -> int:
         for f in files:
             zi = zipfile.ZipInfo(f"SubscNote/{f}", date_time=stamp)
             zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.create_system = 3  # Unix：Windows で生成しても gradlew の実行権限を保持
             mode = 0o755 if f == "gradlew" else 0o644
             zi.external_attr = (0o100000 | mode) << 16
             zf.writestr(zi, (REPO / f).read_bytes())
