@@ -1,0 +1,8 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(config|database|docs|includes|docker)(/|$) - [F,L]
+    RewriteRule ^(docker-compose\.yml|README\.md)$ - [F,L]
+</IfModule>

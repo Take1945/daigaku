@@ -1,0 +1,6 @@
+# アップロード画像のみ配信し、スクリプトは実行しない
+php_flag engine off
+RemoveHandler .php .phtml .phar
+<FilesMatch "\.(?!(jpe?g|png|webp|gif)$)[^.]+$">
+    Require all denied
+</FilesMatch>
